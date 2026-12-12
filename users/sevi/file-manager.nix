@@ -5,6 +5,19 @@
     enable = true;
     enableZshIntegration = true;
     shellWrapperName = "yy";
+    plugins.mount = pkgs.yaziPlugins.mount;
+    extraPackages = [
+      pkgs.glib.bin
+      pkgs.udisks
+      pkgs.util-linux.bin
+    ];
+    keymap.mgr.prepend_keymap = [
+      {
+        on = "M";
+        run = "plugin mount";
+        desc = "Mount or unmount drives";
+      }
+    ];
     settings = {
       manager.show_hidden = true;
       opener.zathura = [

@@ -7,6 +7,8 @@
       After = [ "network-online.target" ];
       Wants = [ "network-online.target" ];
       ConditionPathExists = "%h/.config/rclone/rclone.conf";
+      StartLimitIntervalSec = 300;
+      StartLimitBurst = 3;
     };
 
     Service = {

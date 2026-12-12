@@ -11,6 +11,17 @@ let
     };
 
     extraInstallCommands = ''
+      mv "$out/bin/helium" "$out/bin/.helium-unwrapped"
+      cat > "$out/bin/helium" <<EOF
+#!/bin/sh
+exec "$out/bin/.helium-unwrapped" \
+  --ozone-platform-hint=auto \
+  --enable-features=AcceleratedVideoDecodeLinuxZeroCopyGL,AcceleratedVideoDecodeLinuxGL,VaapiIgnoreDriverChecks,VaapiOnNvidiaGPUs,AcceleratedVideoEncoder \
+  --ignore-gpu-blocklist \
+  --enable-zero-copy \
+  "\$@"
+EOF
+      chmod +x "$out/bin/helium"
       install -Dm644 ${finalAttrs.contents}/helium.desktop "$out/share/applications/helium.desktop"
       install -Dm644 ${finalAttrs.contents}/helium.png "$out/share/icons/hicolor/256x256/apps/helium.png"
       substituteInPlace "$out/share/applications/helium.desktop" \

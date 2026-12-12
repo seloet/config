@@ -13,6 +13,7 @@ let
 in
 {
   programs.hyprlock.enable = true;
+  services.hyprpolkitagent.enable = true;
 
   services.hypridle = {
     enable = true;
@@ -104,7 +105,8 @@ in
       hl.bind(mod .. " + V", hl.dsp.exec_cmd("ghostty -e nvim"))
       hl.bind(mod .. " + B", hl.dsp.exec_cmd("helium"))
       hl.bind(mod .. " + SHIFT + F", hl.dsp.exec_cmd("ghostty -e yazi"))
-      hl.bind(mod .. " + SHIFT + W", hl.dsp.exec_cmd("wallpaper-cycle --next"))
+      hl.bind(mod .. " + SHIFT + W", hl.dsp.exec_cmd("noctalia msg panel-toggle wallpaper"))
+      hl.bind(mod .. " + SHIFT + T", hl.dsp.exec_cmd("noctalia msg theme-mode-toggle"))
       hl.bind(mod .. " + W", hl.dsp.window.close())
       hl.bind(mod .. " + F", hl.dsp.window.fullscreen())
       hl.bind(mod .. " + SPACE", hl.dsp.exec_cmd("ghostty --title=fsel -e fsel --detach"))

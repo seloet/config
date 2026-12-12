@@ -4,9 +4,10 @@
       "nix-command"
       "flakes"
     ];
-    extra-substituters = [ "https://cache.numtide.com" ];
+    extra-substituters = [ "https://cache.numtide.com" "https://symbolics.cachix.org" ];
     extra-trusted-public-keys = [
       "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
+      "symbolics.cachix.org-1:Wdgpxequ4fzP4FAckIf4MqMG9OpNxWz6CttNwiGf4AI="
     ];
   };
 
@@ -38,14 +39,7 @@
     llm-agents = {
       url = "github:numtide/llm-agents.nix";
     };
-    beellama = {
-      url = "github:Anbeeld/beellama.cpp";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    llama-mach1 = {
-      url = "github:SyzygyResearch/llama.cpp-mach1";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    autolith.url = "github:lambda-symbolics/autolith";
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
   };
 
@@ -59,31 +53,10 @@
     }@inputs:
     let
       system = "x86_64-linux";
-      pkgs = nixpkgs.legacyPackages.${system};
-      mkBeeLlama =
-        backend:
-        let
-          upstream = inputs.beellama.packages.${system}.${if backend == "cuda" then "cuda" else "default"};
-        in
-        pkgs.runCommand "beellama-renamed-${backend}" { } ''
-          mkdir -p "$out/bin"
-          for executable in ${upstream}/bin/llama-*; do
-            name="$(basename "$executable")"
-            ln -s "$executable" "$out/bin/bee-''${name#llama-}"
-          done
-        '';
-      mkMach1 =
-        backend:
-        let
-          upstream = inputs.llama-mach1.packages.${system}.${backend};
-        in
-        pkgs.runCommand "mach1-renamed-${backend}" { } ''
-          mkdir -p "$out/bin"
-          for executable in ${upstream}/bin/llama-*; do
-            name="$(basename "$executable")"
-            ln -s "$executable" "$out/bin/mach1-''${name#llama-}"
-          done
-        '';
+      desktopCuda = package: package.overrideAttrs (old: {
+        cmakeFlags = builtins.filter (flag: !(nixpkgs.lib.hasPrefix "-DCMAKE_CUDA_ARCHITECTURES:" flag)) old.cmakeFlags
+          ++ [ (nixpkgs.lib.cmakeFeature "CMAKE_CUDA_ARCHITECTURES" "75") ];
+      });
       baseSystem = nixpkgs.lib.nixosSystem {
         inherit system;
         specialArgs = { inherit inputs; };
@@ -104,11 +77,8 @@
       };
     in
     {
+      lib.desktopCuda = desktopCuda;
       packages.${system} = {
-        beellama-cpu = mkBeeLlama "cpu";
-        beellama-cuda = mkBeeLlama "cuda";
-        mach1-cuda = mkMach1 "cuda";
-        mach1-vulkan = mkMach1 "vulkan";
         installer-iso = self.nixosConfigurations.installer.config.system.build.isoImage;
       };
 

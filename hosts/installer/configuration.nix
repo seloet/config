@@ -359,14 +359,13 @@ let
       if [[ "$TARGET_HOST" == "desktop" ]]; then
         echo
         info "Desktop LLM backend option:"
-        printf "  [1] Full CUDA build (repo default: builds beellama-cuda & mach1-cuda during install)\n"
+        printf "  [1] Full CUDA build (repo default: builds llama.cpp with CUDA during install)\n"
         printf "  [2] Fast CPU bootstrap (installs with CPU backend first; switch to CUDA after boot)\n"
         read -r -p "LLM backend mode [1]: " llm_choice
         llm_choice="''${llm_choice:-1}"
         if [[ "$llm_choice" == "2" ]]; then
           CPU_BOOTSTRAP=1
           sed -i 's/llmBackend = "cuda";/llmBackend = "cpu";/' "''${CONFIG_DIR}/hosts/desktop/configuration.nix"
-          sed -i 's/mach1Backend = "cuda";/mach1Backend = "cpu";/' "''${CONFIG_DIR}/hosts/desktop/configuration.nix"
         fi
       fi
 
@@ -389,9 +388,8 @@ let
       nixos-install --flake "''${CONFIG_DIR}#''${TARGET_HOST}" --no-root-passwd
 
       if [[ "$CPU_BOOTSTRAP" -eq 1 ]]; then
-        info "Restoring llmBackend/mach1Backend = \"cuda\" in ''${CONFIG_DIR}/hosts/desktop/configuration.nix for post-boot rebuild..."
+        info "Restoring llmBackend = \"cuda\" in ''${CONFIG_DIR}/hosts/desktop/configuration.nix for post-boot rebuild..."
         sed -i 's/llmBackend = "cpu";/llmBackend = "cuda";/' "''${CONFIG_DIR}/hosts/desktop/configuration.nix"
-        sed -i 's/mach1Backend = "cpu";/mach1Backend = "cuda";/' "''${CONFIG_DIR}/hosts/desktop/configuration.nix"
       fi
 
       info "Fixing ownership of /home/''${TARGET_USER}/config..."
@@ -442,8 +440,6 @@ in
     inputs.stylix.outPath
     inputs.herdr.outPath
     inputs.llm-agents.outPath
-    inputs.beellama.outPath
-    inputs.llama-mach1.outPath
     inputs.nixos-hardware.outPath
   ];
 

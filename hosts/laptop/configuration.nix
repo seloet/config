@@ -29,7 +29,6 @@
     portableWidgets = true;
     automaticSuspend = true;
     llmBackend = "cpu";
-    mach1Backend = "vulkan";
     monitors = [
       {
         output = "eDP-1";

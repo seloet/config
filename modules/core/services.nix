@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 {
   networking.networkmanager.enable = true;
@@ -12,7 +12,7 @@
     alsa.enable = true;
     alsa.support32Bit = true;
     pulse.enable = true;
-    jack.enable = true;
+    wireplumber.enable = true;
   };
 
   hardware.bluetooth.enable = true;
@@ -24,5 +24,10 @@
   services.avahi = {
     enable = true;
     nssmdns4 = true;
+  };
+
+  systemd.services.avahi-daemon = lib.mkIf config.services.avahi.enable {
+    # ProtectSystem=strict otherwise makes the PID file read-only to Avahi.
+    serviceConfig.ReadWritePaths = [ "/run/avahi-daemon" ];
   };
 }

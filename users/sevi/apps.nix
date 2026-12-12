@@ -7,6 +7,13 @@
 }:
 
 let
+  androidBuildTools = builtins.head (pkgs.androidenv.composeAndroidPackages {
+    buildToolsVersions = [ "35.0.0" ];
+  }).build-tools;
+  zipalign = pkgs.runCommand "android-zipalign" { } ''
+    mkdir -p "$out/bin"
+    ln -s ${androidBuildTools}/libexec/android-sdk/build-tools/35.0.0/zipalign "$out/bin/zipalign"
+  '';
   anki = pkgs.anki.overrideAttrs (old: {
     nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.pkg-config ];
     buildInputs = old.buildInputs ++ [ pkgs.zstd ];
@@ -21,10 +28,12 @@ let
       };
     };
   });
-  beeLlama =
-    inputs.self.packages.${pkgs.stdenv.hostPlatform.system}."beellama-${config.workstation.llmBackend}";
-  mach1Llama =
-    inputs.self.packages.${pkgs.stdenv.hostPlatform.system}."mach1-${config.workstation.mach1Backend}";
+  llama = pkgs.llama-cpp.override { cudaSupport = config.workstation.llmBackend == "cuda"; };
+  desktopLlama =
+    if config.workstation.llmBackend == "cuda" then
+      inputs.self.lib.desktopCuda llama
+    else
+      llama;
   llmAgentPkgs = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
   upstreamCodex = llmAgentPkgs.codex;
   codex = pkgs.runCommand "codex-${upstreamCodex.version}-packaged" { nativeBuildInputs = [ pkgs.makeWrapper ]; } ''
@@ -40,30 +49,83 @@ let
     ln -s ../libexec/codex/bin/logs_client "$out/bin/logs_client"
     ln -s ${upstreamCodex}/share "$out/share"
   '';
+  spotifast = pkgs.appimageTools.wrapType2 (finalAttrs: {
+    pname = "spotifast";
+    version = "0.17.1";
+    src = pkgs.fetchurl {
+      url = "https://github.com/crmne/spotifast/releases/download/v${finalAttrs.version}/spotifast-${finalAttrs.version}-x86_64.AppImage";
+      hash = "sha256-OeGODay0cJVz0oUTv4R6udJrSqNgyqyAP+ubhs/9wGI=";
+    };
+
+    extraPkgs = pkgs: with pkgs; [
+      libxkbcommon
+      wayland
+      libGL
+      libx11
+      libxcursor
+      libxi
+      libxrandr
+    ];
+
+    extraInstallCommands = ''
+      install -Dm644 ${finalAttrs.contents}/spotifast.desktop "$out/share/applications/spotifast.desktop"
+      install -Dm644 ${finalAttrs.contents}/spotifast.svg "$out/share/icons/hicolor/scalable/apps/spotifast.svg"
+      substituteInPlace "$out/share/applications/spotifast.desktop" \
+        --replace-fail 'Exec=spotifast' "Exec=$out/bin/spotifast"
+    '';
+
+    meta = {
+      description = "Fast native Spotify client with local playback and Spotify Connect";
+      homepage = "https://spotifast.rocks";
+      changelog = "https://github.com/crmne/spotifast/releases/tag/v${finalAttrs.version}";
+      license = lib.licenses.mit;
+      platforms = [ "x86_64-linux" ];
+      mainProgram = "spotifast";
+    };
+  });
 in
 {
+  home.file.".local/share/rea/android/jadx-headless-mcp-0.7.1-all.jar".source = pkgs.fetchurl {
+    url = "https://github.com/1013503897/jadx-headless-mcp/releases/download/v0.7.1/jadx-headless-mcp-0.7.1-all.jar";
+    sha256 = "6e5eacf500b64292bfb73c49797c1958f6ee44646e43e868039ae7feb573ff75";
+  };
+
   home.packages =
     (with pkgs; [
       anki
       zed-editor
       glow
+      chafa
+      sc-im
       fsel
       fastfetch
       fd
       ripgrep
       jq
       gh
+      # Android application inspection and REA's optional local backends.
+      jadx
+      apktool
+      apksigner
+      zipalign
+      jdk21
+      ghidra-bin
+      rizin
+      gdb
+      wireshark-cli
+      binwalk
+      unblob
       codex
+      inputs.autolith.packages.${pkgs.stdenv.hostPlatform.system}.default
       llmAgentPkgs.antigravity-cli
       rclone
-      (llama-cpp.override { cudaSupport = config.workstation.llmBackend == "cuda"; })
-      beeLlama
-      mach1Llama
+      desktopLlama
       python3Packages.huggingface-hub
       keepassxc
       yt-dlp
       qbittorrent
       vlc
+      wineWow64Packages.stable
       cliamp
       kaggle
       llmAgentPkgs.omp
@@ -74,9 +136,11 @@ in
       slurp
       wl-clipboard
       smassh
+      tuxedo
       libreoffice-qt
-    ])
-    ++ lib.optionals config.workstation.portableWidgets [ pkgs.tuxedo ];
+      solidcraft
+      spotifast
+    ]);
 
   programs.btop.enable = true;
   stylix.targets.btop.enable = true;

@@ -89,6 +89,8 @@
         "$mod, E, exec, ghostty -e yazi"
         "$mod, M, exec, ghostty -e micro"
         "$mod, Z, exec, zathura"
+        "$mod SHIFT, W, exec, noctalia msg panel-toggle wallpaper"
+        "$mod SHIFT, T, exec, noctalia msg theme-mode-toggle"
         "$mod SHIFT, Q, killactive"
         "$mod SHIFT, E, exit"
       ];

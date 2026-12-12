@@ -1,5 +1,5 @@
 local ICON = ""
-local TODO_PATH = "/home/severin/gdrive/todo.txt"
+local TODO_PATH = "~/gdrive/todo.txt"
 
 local function render()
   barWidget.setText(ICON)

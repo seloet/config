@@ -7,6 +7,7 @@
     ./gdrive.nix
     ./hyprland-surface.nix
     ./noctalia-surface.nix
+    ./wallpaper.nix
 
     inputs.noctalia.homeModules.default
   ];

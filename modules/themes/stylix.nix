@@ -3,7 +3,6 @@
 {
   stylix = {
     enable = true;
-    image = ./wallpapers/Wallpaper.png;
     polarity = "dark";
 
     base16Scheme = "${pkgs.base16-schemes}/share/themes/tokyo-night-dark.yaml";

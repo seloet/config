@@ -65,19 +65,6 @@ in
       ];
       default = "cpu";
     };
-    mach1Backend = lib.mkOption {
-      description = ''
-        Acceleration backend for the Mach-1 llama.cpp fork. Mach-1
-        checkpoints only load in that fork, so it is built independently of
-        the upstream llama.cpp / beellama packages above.
-      '';
-      type = lib.types.enum [
-        "cpu"
-        "cuda"
-        "vulkan"
-      ];
-      default = "cpu";
-    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -150,7 +137,6 @@ in
             portableWidgets
             automaticSuspend
             llmBackend
-            mach1Backend
             keyboard
             localAssistant
             ;

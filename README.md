@@ -17,7 +17,9 @@ sudo nixos-rebuild boot --flake .#desktop
 Use the configuration matching the target machine (`desktop`, `laptop`, or
 `surface`), then reboot. Evaluation and dry builds do not prove packages build.
 ONNX Runtime uses the standard CPU derivation; Thunderbird uses upstream binaries.
-CUDA is scoped to desktop LLM packages, which may still require large local builds.
+Desktop llama.cpp CUDA builds target compute capability 7.5 for the RTX 2080 Ti.
+Changing GPUs may require updating the architecture in `flake.nix`; the first
+build after changing it rebuilds the package.
 Shared build limits and caches live in `modules/core/nix.nix` and take effect after
 activation.
 
@@ -26,6 +28,29 @@ activation.
 - Test boot, encrypted-root unlock, login, and resume on the actual hardware.
 - Preserve the desktop's non-COW, uncompressed Btrfs swapfile. Hibernation is not
   configured by the shared memory policy.
+
+The desktop enables experimental [gpu-unlock](https://github.com/Zagitta/gpu-unlock)
+for its RTX 2080 Ti at PCI address `0000:01:00.0`. It runs before the NVIDIA
+driver in the initrd; retain an older boot generation in case GPU initialization
+fails. After reboot, check `journalctl -k -b | grep gpu_unlock` for the unlock
+result. Update the target address in `hosts/desktop/graphics.nix` if the GPU moves.
+
+## Tern and desktop appearance
+
+On `desktop`, import Stencil's private release archive before rebuilding:
+
+```sh
+nix-store --add-fixed sha256 ~/Downloads/Tern-0.9.44-linux-x86_64.tar.gz
+```
+
+Keep the archive locally so you can reimport it after garbage collection. Do not
+commit it or upload it to a public cache.
+
+Noctalia reads wallpapers from `~/Pictures/Wallpapers` at runtime. Drop images or
+symlink a collection there; no rebuild is needed. In Hyprland, **Super+Shift+W**
+opens the wallpaper picker, which also offers palette and wallpaper-derived theme
+selection. **Super+Shift+T** toggles light/dark. Apps with fixed Stylix palettes
+keep their declared colors.
 
 ## Maintenance
 

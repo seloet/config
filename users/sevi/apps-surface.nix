@@ -11,6 +11,7 @@
     yt-dlp
     qbittorrent
     vlc
+    wineWow64Packages.stable
     cliamp
   ];
 }
