@@ -10,8 +10,12 @@
     libva-utils
     yt-dlp
     qbittorrent
-    vlc
-    wineWow64Packages.stable
+    celluloid
+    papers
+    foliate
+    wvkbd
+    iio-hyprland
+    brightnessctl
     cliamp
   ];
 }

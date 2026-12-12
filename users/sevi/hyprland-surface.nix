@@ -14,16 +14,21 @@
 
       listener = [
         {
-          timeout = 300;
+          timeout = 480;
+          on-timeout = "brightnessctl -s set 10%-";
+          on-resume = "brightnessctl -r";
+        }
+        {
+          timeout = 900;
           on-timeout = "loginctl lock-session";
         }
         {
-          timeout = 330;
+          timeout = 960;
           on-timeout = "hyprctl dispatch dpms off";
           on-resume = "hyprctl dispatch dpms on";
         }
         {
-          timeout = 1800;
+          timeout = 1200;
           on-timeout = "systemctl suspend";
         }
       ];
@@ -38,7 +43,11 @@
     settings = {
       "$mod" = "SUPER";
 
-      exec-once = [ "noctalia" ];
+      exec-once = [
+        "noctalia"
+        "wvkbd-mobintl --hidden"
+        "iio-hyprland"
+      ];
 
       monitor = [
         ",preferred,auto,1.5"
@@ -89,6 +98,9 @@
         "$mod, E, exec, ghostty -e yazi"
         "$mod, M, exec, ghostty -e micro"
         "$mod, Z, exec, zathura"
+        "$mod, P, exec, papers"
+        "$mod, F, fullscreen"
+        "$mod, K, exec, pkill -RTMIN -x wvkbd-mobintl"
         "$mod SHIFT, W, exec, noctalia msg panel-toggle wallpaper"
         "$mod SHIFT, T, exec, noctalia msg theme-mode-toggle"
         "$mod SHIFT, Q, killactive"

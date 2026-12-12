@@ -9,6 +9,7 @@
 
   networking.hostName = "surface";
   networking.networkmanager.enable = true;
+  networking.networkmanager.wifi.powersave = true;
 
   seloet.bootChoreography.gpuDriver = "i915";
   seloet.memory.swapfilePath = null;
@@ -41,6 +42,11 @@
   ];
 
   hardware.bluetooth.enable = true;
+  hardware.bluetooth.powerOnBoot = false;
+  hardware.sensor.iio.enable = true;
+
+  powerManagement.enable = true;
+  services.power-profiles-daemon.enable = true;
 
   services.fstrim.enable = true;
   services.thermald.enable = true;

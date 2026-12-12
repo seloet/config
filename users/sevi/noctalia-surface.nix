@@ -7,7 +7,7 @@
       bar = {
         main = {
           position = "top";
-          thickness = 34;
+          thickness = 44;
           margin_ends = 0;
           margin_edge = 0;
           padding = 14;
@@ -19,8 +19,8 @@
           auto_hide = false;
           reserve_space = true;
 
-          start = [ "workspaces" ];
-          center = [ "todo" "clock" ];
+          start = [ "launcher" "control-center" ];
+          center = [ "clock" ];
           end = [ "bluetooth" "volume" "network" "brightness" "battery" "session" ];
         };
       };
@@ -29,23 +29,6 @@
         clock = {
           format = "{:%H:%M  W%V}";
         };
-
-        todo = {
-          type = "sevi/todo:open";
-        };
-      };
-
-      plugins = {
-        auto_update = "none";
-        enabled = [ "sevi/todo" ];
-        source = [
-          {
-            name = "sevi-config";
-            kind = "path";
-            location = "${./plugins}";
-            enabled = true;
-          }
-        ];
       };
     };
   };
