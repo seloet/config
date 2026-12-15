@@ -61,6 +61,8 @@
 
   nix.settings = {
     auto-optimise-store = true;
+    # Check the configured caches even for derivations that opt out of substitution.
+    always-allow-substitutes = true;
   };
 
   nix.gc = {
