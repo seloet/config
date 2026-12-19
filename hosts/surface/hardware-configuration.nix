@@ -19,7 +19,7 @@
     };
 
   fileSystems."/boot" =
-    { device = "/dev/disk/by-uuid/REPLACE-EFI-UUID";
+    { device = "/dev/disk/by-uuid/891B-D612";
       fsType = "vfat";
       options = [ "fmask=0077" "dmask=0077" ];
     };
