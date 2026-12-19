@@ -62,6 +62,19 @@ in
       ];
       default = "cpu";
     };
+    cudaArchitectures = lib.mkOption {
+      description = "Semicolon-separated CMAKE_CUDA_ARCHITECTURES list for CUDA LLM builds.";
+      type = lib.types.str;
+      default = "75";
+    };
+    cudaVersion = lib.mkOption {
+      description = "CUDA package set for llama-cpp builds ('12_9' for 580-branch drivers or Pascal GPUs).";
+      type = lib.types.enum [
+        "default"
+        "12_9"
+      ];
+      default = "default";
+    };
   };
 
   config = lib.mkIf cfg.enable {

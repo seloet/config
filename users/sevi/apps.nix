@@ -1,5 +1,6 @@
 {
   osConfig,
+  lib,
   pkgs,
   inputs,
   ...
@@ -29,10 +30,18 @@ let
     # Keep the distribution name for Python's metadata check, not the CLI name.
     uefi-firmware-parser = pkgs.python3Packages.toPythonApplication pkgs.python3Packages.uefi-firmware;
   };
-  llama = pkgs.llama-cpp.override { cudaSupport = osConfig.profiles.workstation.llmBackend == "cuda"; };
+  llama = pkgs.llama-cpp.override (
+    { cudaSupport = osConfig.profiles.workstation.llmBackend == "cuda"; }
+    // lib.optionalAttrs (
+      osConfig.profiles.workstation.llmBackend == "cuda"
+      && osConfig.profiles.workstation.cudaVersion == "12_9"
+    ) {
+      cudaPackages = pkgs.cudaPackages_12_9;
+    }
+  );
   desktopLlama =
     if osConfig.profiles.workstation.llmBackend == "cuda" then
-      inputs.self.lib.desktopCuda llama
+      inputs.self.lib.cudaForArchs osConfig.profiles.workstation.cudaArchitectures llama
     else
       llama;
   llmAgentPkgs = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};

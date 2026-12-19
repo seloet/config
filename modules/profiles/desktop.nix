@@ -30,7 +30,9 @@ in
       pkgs.umu-launcher
       pkgs.winetricks
       pkgs.ddcutil
-    ] ++ lib.optional (cfg.llmBackend == "cuda") (pkgs.callPackage ../../packages/strata.nix { });
+    ] ++ lib.optional (cfg.llmBackend == "cuda") (pkgs.callPackage ../../packages/strata.nix {
+      cudaArchitectures = cfg.cudaArchitectures;
+    });
 
     hardware.graphics.extraPackages = [ pkgs.nvidia-vaapi-driver ];
 
@@ -40,6 +42,9 @@ in
       open = lib.mkDefault true;
       nvidiaPersistenced = true;
     };
+
+    # boot-choreography loads nvidia in initrd before stage-2 softdeps can pull nvidia-uvm.
+    boot.kernelModules = [ "nvidia_uvm" ];
 
     seloet.bootChoreography.gpuDriver = "nvidia";
 
@@ -57,7 +62,7 @@ in
       programs.btop = lib.mkIf (cfg.llmBackend == "cuda") {
         # Add the driver library path so btop can load NVIDIA's NVML library.
         package = pkgs.btop.override { cudaSupport = true; };
-        settings.shown_boxes = "cpu mem net proc gpu0";
+        settings.shown_boxes = lib.mkDefault "cpu mem net proc gpu0";
       };
 
       wayland.windowManager.hyprland.extraConfig = lib.mkAfter ''

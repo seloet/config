@@ -87,6 +87,7 @@
     options = [
       "defaults"
       "noatime"
+      "commit=60"
       "nofail"
       "x-systemd.device-timeout=10s"
     ];
@@ -98,10 +99,17 @@
     options = [
       "defaults"
       "noatime"
+      "commit=60"
       "nofail"
       "x-systemd.device-timeout=10s"
     ];
   };
+
+  systemd.tmpfiles.rules = [
+    "d /mnt/storage-120gb 0755 ${config.profiles.workstation.user} ${config.profiles.workstation.user} -"
+    "d /mnt/storage-2tb 0755 ${config.profiles.workstation.user} ${config.profiles.workstation.user} -"
+    "d /mnt/storage 0755 ${config.profiles.workstation.user} ${config.profiles.workstation.user} -"
+  ];
 
   swapDevices = [ ];
 

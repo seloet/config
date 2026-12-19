@@ -28,5 +28,7 @@
     }
   ];
 
+  home-manager.users.sevi.programs.noctalia.settings.location.address = "Leuk";
+
   system.stateVersion = "26.05";
 }

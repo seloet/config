@@ -52,10 +52,11 @@
     }@inputs:
     let
       system = "x86_64-linux";
-      desktopCuda = package: package.overrideAttrs (old: {
+      cudaForArchs = archs: package: package.overrideAttrs (old: {
         cmakeFlags = builtins.filter (flag: !(nixpkgs.lib.hasPrefix "-DCMAKE_CUDA_ARCHITECTURES:" flag)) old.cmakeFlags
-          ++ [ (nixpkgs.lib.cmakeFeature "CMAKE_CUDA_ARCHITECTURES" "75") ];
+          ++ [ (nixpkgs.lib.cmakeFeature "CMAKE_CUDA_ARCHITECTURES" archs) ];
       });
+      desktopCuda = cudaForArchs "75";
       cpuBootstrap = host: host.extendModules {
         modules = [ { profiles.workstation.llmBackend = "cpu"; } ];
       };
@@ -78,7 +79,9 @@
       };
     in
     {
-      lib.desktopCuda = desktopCuda;
+      lib = {
+        inherit desktopCuda cudaForArchs;
+      };
       packages.${system} = {
         installer-iso = self.nixosConfigurations.installer.config.system.build.isoImage;
       };

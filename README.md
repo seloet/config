@@ -21,9 +21,9 @@ CUDA inference builds, choose `desktop-cpu` or `desktop-home-cpu` via the
 installer's CPU bootstrap option. Rebuild with the normal host name for CUDA.
 Evaluation and dry builds do not prove packages build.
 ONNX Runtime uses the standard CPU derivation; Thunderbird uses upstream binaries.
-Desktop llama.cpp CUDA builds target compute capability 7.5 for the RTX 2080 Ti.
-Changing GPUs may require updating the architecture in `flake.nix`; the first
-build after changing it rebuilds the package.
+Desktop CUDA builds target compute capability `75` by default (`desktop`, RTX 2080 Ti),
+while `desktop-home` targets `61;75` with CUDA 12.9 for its RTX 2060 + GTX 1050 Ti pair.
+Changing `profiles.workstation.cudaArchitectures` rebuilds CUDA packages on the first switch.
 Nix runs up to two builds at once, with eight cores per build on the desktops
 and four elsewhere. These limits apply after activation to builders that
 respect Nix's core count.
