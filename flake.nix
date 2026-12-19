@@ -91,6 +91,10 @@
           modules = [ ./hosts/desktop/configuration.nix ];
         };
 
+        desktop-home = baseSystem.extendModules {
+          modules = [ ./hosts/desktop-home/configuration.nix ];
+        };
+
         surface = baseSystem.extendModules {
           modules = [
             ./hosts/surface/configuration.nix
