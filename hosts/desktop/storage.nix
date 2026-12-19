@@ -1,15 +1,12 @@
 { config, ... }:
 
 {
-  # UUID reserved for the user-authorized format by Downloads/prepare-4tb-ssd.sh.
-  fileSystems."/mnt/ssd-4tb" = {
-    device = "/dev/disk/by-uuid/cb84a59a-ffa3-40b2-81a8-a4dac7aa2c01";
+  fileSystems."/mnt/nvme" = {
+    device = "/dev/disk/by-uuid/8bd698f5-e8bc-49f8-bc0c-061fe0d3672f";
     fsType = "ext4";
     options = [
-      "defaults"
       "noatime"
       "nofail"
-      "x-systemd.automount"
       "x-systemd.device-timeout=10s"
     ];
   };
@@ -52,7 +49,7 @@
   };
 
   systemd.tmpfiles.rules = [
-    "d /mnt/ssd-4tb 0755 ${config.profiles.workstation.user} ${config.profiles.workstation.user} -"
+    "d /mnt/nvme 0755 ${config.profiles.workstation.user} ${config.profiles.workstation.user} -"
     "d /mnt/hdd-sdc3 0755 ${config.profiles.workstation.user} users -"
     "d /mnt/ssd-sdd1 0755 ${config.profiles.workstation.user} ${config.profiles.workstation.user} -"
   ];

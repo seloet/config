@@ -30,6 +30,7 @@
           ++ lib.optionals config.workstation.localAssistant [ "local-assistant" ]
           ++ [ "clock" ];
           end = [
+            "hex"
             "network"
             "bluetooth"
           ]
@@ -56,6 +57,10 @@
           actions.left = "panel-toggle control-center calendar";
         };
 
+        hex = {
+          type = "sevi/hex:toggle";
+        };
+
         pomodoro = {
           type = "sevi/pomodoro:timer";
         };
@@ -73,6 +78,7 @@
       plugins = {
         auto_update = "none";
         enabled = [
+          "sevi/hex"
           "sevi/pomodoro"
           "sevi/todo"
         ]

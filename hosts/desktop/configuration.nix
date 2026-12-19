@@ -97,6 +97,9 @@ in
   services.tailscale.enable = true;
   programs.steam.enable = true;
 
+  # Keep the manually imported archive across garbage collections.
+  system.extraDependencies = [ tern.src ];
+
   environment.systemPackages = [
     (pkgs.callPackage ./strata.nix { })
     pkgs.lutris

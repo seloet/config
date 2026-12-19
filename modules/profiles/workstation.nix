@@ -94,6 +94,10 @@ in
 
     virtualisation.docker.enableOnBoot = false;
 
+    # Spotifast stores its Spotify grants in Secret Service. greetd uses login's PAM stack.
+    services.gnome.gnome-keyring.enable = true;
+    services.gnome.gcr-ssh-agent.enable = false;
+
     services.power-profiles-daemon.enable = cfg.portableWidgets;
     services.upower.enable = cfg.portableWidgets;
 

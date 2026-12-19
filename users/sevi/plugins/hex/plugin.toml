@@ -1,0 +1,12 @@
+id = "sevi/hex"
+name = "Hex"
+version = "1.0.0"
+plugin_api = 3
+min_noctalia = "5.0.0"
+author = "sevi"
+license = "MIT"
+description = "Start or stop Hex dictation from the Noctalia bar"
+
+[[widget]]
+id = "toggle"
+entry = "toggle.luau"

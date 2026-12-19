@@ -61,6 +61,7 @@ in
       hl.on("hyprland.start", function()
         hl.exec_cmd("noctalia")
         hl.exec_cmd("kdeconnectd")
+        hl.exec_cmd("hex start")
       end)
 
       hl.config({
@@ -132,6 +133,7 @@ in
 
       hl.bind(mod .. " + ESCAPE", hl.dsp.exec_cmd("foot --title=fsel --app-id=fsel ${./scripts/power-menu.sh}"))
 
+      hl.bind("mouse:275", hl.dsp.global("anomaly.hex:dictation"))
       hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
       hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
     '';
