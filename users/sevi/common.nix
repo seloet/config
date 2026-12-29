@@ -1,4 +1,4 @@
-{ config, lib, user, ... }:
+{ config, inputs, lib, pkgs, user, ... }:
 
 {
   imports = [
@@ -25,6 +25,12 @@
   dconf.settings."org/gnome/desktop/interface".gtk-enable-primary-paste = true;
 
   programs.home-manager.enable = true;
+
+  # GCC 16.2 crashes in sched2 while compiling upower_service.cpp at -O3.
+  programs.noctalia.package =
+    inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+      mesonFlags = old.mesonFlags ++ [ "-Dcpp_args=-fno-schedule-insns2" ];
+    });
 
   # Rofi is unused; the pinned Stylix target still sets the deprecated font option.
   stylix.targets.rofi.enable = false;

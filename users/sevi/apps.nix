@@ -15,19 +15,21 @@ let
     ln -s ${androidBuildTools}/libexec/android-sdk/build-tools/35.0.0/zipalign "$out/bin/zipalign"
   '';
   anki = pkgs.anki.overrideAttrs (old: {
-    nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.pkg-config ];
-    buildInputs = old.buildInputs ++ [ pkgs.zstd ];
     env = old.env // {
-      # nixpkgs' offline wheel list omits hatchling's tomlkit dependency.
+      # Anki's offline wheel list omits orjson's meteorjson dependency.
       UV_FIND_LINKS = pkgs.symlinkJoin {
         name = "anki-uv-wheels";
         paths = [
           old.env.UV_FIND_LINKS
-          pkgs.anki.python.pkgs.tomlkit.dist
+          pkgs.anki.python.pkgs.meteorjson.dist
         ];
       };
     };
   });
+  binwalk = pkgs.binwalk.override {
+    # Keep the distribution name for Python's metadata check, not the CLI name.
+    uefi-firmware-parser = pkgs.python3Packages.toPythonApplication pkgs.python3Packages.uefi-firmware;
+  };
   llama = pkgs.llama-cpp.override { cudaSupport = config.workstation.llmBackend == "cuda"; };
   desktopLlama =
     if config.workstation.llmBackend == "cuda" then

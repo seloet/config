@@ -107,7 +107,6 @@ in
       curl
       wget
       (python3.withPackages (ps: [ ps.requests ]))
-      modal
       ntfs3g
       usbutils
       pciutils
