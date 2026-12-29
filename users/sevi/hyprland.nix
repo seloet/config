@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ osConfig, lib, ... }:
 
 let
   monitorConfig = lib.concatMapStringsSep "\n" (monitor: ''
@@ -9,7 +9,7 @@ let
       scale = ${toString monitor.scale},
       ${lib.optionalString (monitor.transform != null) "transform = ${toString monitor.transform},"}
     })
-  '') config.workstation.monitors;
+  '') osConfig.profiles.workstation.monitors;
 in
 {
   programs.hyprlock.enable = true;
@@ -35,7 +35,7 @@ in
           on-resume = "hyprctl dispatch dpms on";
         }
       ]
-      ++ lib.optionals config.workstation.automaticSuspend [
+      ++ lib.optionals osConfig.profiles.workstation.automaticSuspend [
         {
           timeout = 1800;
           on-timeout = "systemctl suspend";
@@ -66,7 +66,7 @@ in
 
       hl.config({
         input = {
-          kb_layout = ${builtins.toJSON config.workstation.keyboard},
+          kb_layout = ${builtins.toJSON osConfig.profiles.workstation.keyboard},
         },
         general = {
           gaps_in = 0,
@@ -75,7 +75,7 @@ in
           layout = "dwindle",
         },
 
-        ${lib.optionalString config.workstation.portableWidgets ''
+        ${lib.optionalString osConfig.profiles.workstation.portableWidgets ''
         decoration = {
           blur = { enabled = false },
           shadow = { enabled = false },

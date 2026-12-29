@@ -1,95 +1,13 @@
 { config, lib, pkgs, ... }:
 
 let
-  cfg = config.profiles.desktop;
-  monitors = config.profiles.workstation.monitors;
+  cfg = config.profiles.workstation;
+  monitors = cfg.monitors;
   primaryMonitor = (builtins.head monitors).output;
   workspaceRules = lib.concatImapStringsSep "\n" (
     idx: monitor:
     ''      hl.workspace_rule({ workspace = "${toString idx}", monitor = ${builtins.toJSON monitor.output}, default = true, persistent = true })''
   ) monitors;
-
-  tern = pkgs.stdenv.mkDerivation (finalAttrs: {
-    pname = "tern";
-    version = "0.9.44";
-
-    src =
-      let
-        archive = "Tern-${finalAttrs.version}-linux-x86_64.tar.gz";
-      in
-      pkgs.requireFile {
-        name = archive;
-        hash = "sha256-4cxeL33med8l0cQVXZxkFBKBw6egJwjQ+5zBh8noKEc=";
-        message = ''
-          Download ${archive} from Stencil and import it with:
-            nix-store --add-fixed sha256 ~/Downloads/${archive}
-        '';
-      };
-
-    dontConfigure = true;
-    dontBuild = true;
-    dontStrip = true;
-    preferLocalBuild = true;
-    allowSubstitutes = false;
-
-    nativeBuildInputs = with pkgs; [
-      autoPatchelfHook
-      copyDesktopItems
-      makeWrapper
-    ];
-    buildInputs = [ pkgs.stdenv.cc.cc.lib ];
-
-    # These libraries are opened at runtime, not listed in the ELF's dependencies.
-    appendRunpaths = [
-      (pkgs.lib.makeLibraryPath (with pkgs; [
-        libglvnd
-        libpulseaudio
-        libxcb
-        libxkbcommon
-        pipewire
-        vulkan-loader
-        wayland
-        webkitgtk_4_1
-      ]))
-      "/run/opengl-driver/lib"
-    ];
-
-    installPhase = ''
-      runHook preInstall
-      install -Dm755 tern "$out/bin/tern"
-      runHook postInstall
-    '';
-
-    postFixup = ''
-      wrapProgram "$out/bin/tern" --suffix PATH : ${pkgs.lib.makeBinPath (with pkgs; [
-        desktop-file-utils
-        git
-        gtk3
-        libsecret
-        xdg-utils
-      ])}
-    '';
-
-    desktopItems = [
-      (pkgs.makeDesktopItem {
-        name = "so.stencil.tern";
-        desktopName = "Tern";
-        exec = "tern";
-        icon = "utilities-terminal";
-        startupWMClass = "so.stencil.tern";
-        categories = [ "System" "TerminalEmulator" ];
-      })
-    ];
-
-    meta = {
-      description = "Stencil's native terminal workspace";
-      homepage = "https://stencil.so/tern";
-      license = pkgs.lib.licenses.unfree;
-      sourceProvenance = [ pkgs.lib.sourceTypes.binaryNativeCode ];
-      mainProgram = "tern";
-      platforms = [ "x86_64-linux" ];
-    };
-  });
 in
 {
   imports = [
@@ -97,39 +15,24 @@ in
     ./desktop/performance.nix
   ];
 
-  options.profiles.desktop = {
-    enableTern = lib.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = "Install Stencil's Tern terminal from the locally imported release archive.";
-    };
-  };
-
   config = {
-    services.tailscale.enable = true;
-    programs.steam.enable = true;
-
-    # Keep the manually imported archive across garbage collections.
-    system.extraDependencies = lib.optional cfg.enableTern tern.src;
+    programs.steam = {
+      enable = true;
+      extraCompatPackages = [ pkgs.proton-ge-bin ];
+    };
 
     # Allow the local session to control external monitor backlights over DDC/CI.
     hardware.i2c.enable = true;
 
     environment.systemPackages = [
-      (pkgs.callPackage ./desktop/strata.nix { })
+      (pkgs.callPackage ../../packages/tern.nix { })
       pkgs.lutris
       pkgs.umu-launcher
       pkgs.winetricks
       pkgs.ddcutil
-    ] ++ lib.optional cfg.enableTern tern;
+    ] ++ lib.optional (cfg.llmBackend == "cuda") (pkgs.callPackage ../../packages/strata.nix { });
 
-    hardware.graphics = {
-      enable = true;
-      enable32Bit = true;
-      extraPackages = with pkgs; [
-        nvidia-vaapi-driver
-      ];
-    };
+    hardware.graphics.extraPackages = [ pkgs.nvidia-vaapi-driver ];
 
     services.xserver.videoDrivers = [ "nvidia" ];
     hardware.nvidia = {
@@ -139,26 +42,19 @@ in
     };
 
     seloet.bootChoreography.gpuDriver = "nvidia";
-    seloet.memory.swapfilePath = null;
 
     profiles.workstation = {
       enable = lib.mkDefault true;
       user = lib.mkDefault "sevi";
       keyboard = lib.mkDefault "us";
-      localAssistant = lib.mkDefault false;
       nasMount = lib.mkDefault true;
-      portableWidgets = lib.mkDefault false;
-      automaticSuspend = lib.mkDefault false;
       llmBackend = lib.mkDefault "cuda";
     };
 
     console.keyMap = lib.mkOverride 900 "us";
 
-    home-manager.users.${config.profiles.workstation.user} = {
-      home.file.".local/share/Steam/compatibilitytools.d/${pkgs.proton-ge-bin.version}-x86_64".source =
-        pkgs.proton-ge-bin.steamcompattool;
-
-      programs.btop = {
+    home-manager.users.${cfg.user} = {
+      programs.btop = lib.mkIf (cfg.llmBackend == "cuda") {
         # Add the driver library path so btop can load NVIDIA's NVML library.
         package = pkgs.btop.override { cudaSupport = true; };
         settings.shown_boxes = "cpu mem net proc gpu0";

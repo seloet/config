@@ -1,9 +1,9 @@
-{ pkgs, ... }:
+{ pkgs }:
 
 let
   python = pkgs.python3;
 
-  jupyter-mimetypes = python.pkgs.buildPythonPackage rec {
+  jupyter-mimetypes = python.pkgs.buildPythonPackage {
     pname = "jupyter-mimetypes";
     version = "0.2.0";
     format = "wheel";
@@ -17,7 +17,7 @@ let
     pythonImportsCheck = [ "jupyter_mimetypes" ];
   };
 
-  jupyter-kernel-client = python.pkgs.buildPythonPackage rec {
+  jupyter-kernel-client = python.pkgs.buildPythonPackage {
     pname = "jupyter-kernel-client";
     # google-colab-cli requires this exact version.
     version = "0.9.0";
@@ -73,6 +73,4 @@ let
   };
 
 in
-{
-  environment.systemPackages = [ google-colab-cli ];
-}
+google-colab-cli

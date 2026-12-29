@@ -1,5 +1,8 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
+let
+  editor = builtins.baseNameOf config.home.sessionVariables.EDITOR;
+in
 {
   programs.yazi = {
     enable = true;
@@ -36,10 +39,10 @@
           block = true;
         }
       ];
-      opener.nvim = [
+      opener.${editor} = [
         {
-          run = "nvim %s";
-          desc = "Neovim";
+          run = "${editor} %s";
+          desc = if editor == "nvim" then "Neovim" else "Micro";
           for = "linux";
           block = true;
         }
@@ -47,7 +50,7 @@
       open.prepend_rules = [
         {
           url = "*.ipynb";
-          use = "nvim";
+          use = editor;
         }
         {
           url = "*.md";
@@ -63,11 +66,11 @@
         }
         {
           mime = "text/plain";
-          use = "nvim";
+          use = editor;
         }
         {
           url = "*.nix";
-          use = "nvim";
+          use = editor;
         }
       ];
     };
@@ -97,7 +100,7 @@
       "glow.desktop"
     ];
     defaultApplications."text/plain" = [
-      "nvim.desktop"
+      "${editor}.desktop"
     ];
   };
 }

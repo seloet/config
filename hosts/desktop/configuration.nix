@@ -10,6 +10,10 @@
 
   networking.hostName = "desktop";
 
+  boot.extraModprobeConfig = ''
+    options iwlmvm power_scheme=1
+  '';
+
   profiles.workstation.monitors = [
     {
       output = "HDMI-A-2";

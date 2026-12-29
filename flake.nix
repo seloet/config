@@ -15,7 +15,6 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    nixpkgs-kernel.url = "github:nixos/nixpkgs/nixos-unstable";
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -57,6 +56,9 @@
         cmakeFlags = builtins.filter (flag: !(nixpkgs.lib.hasPrefix "-DCMAKE_CUDA_ARCHITECTURES:" flag)) old.cmakeFlags
           ++ [ (nixpkgs.lib.cmakeFeature "CMAKE_CUDA_ARCHITECTURES" "75") ];
       });
+      cpuBootstrap = host: host.extendModules {
+        modules = [ { profiles.workstation.llmBackend = "cpu"; } ];
+      };
       baseSystem = nixpkgs.lib.nixosSystem {
         inherit system;
         specialArgs = { inherit inputs; };
@@ -70,7 +72,6 @@
           ./modules/desktop/hyprland.nix
           ./modules/themes/stylix.nix
           {
-            seloet.memory.enable = true;
             seloet.bootChoreography.enable = true;
           }
         ];
@@ -94,6 +95,9 @@
         desktop-home = baseSystem.extendModules {
           modules = [ ./hosts/desktop-home/configuration.nix ];
         };
+
+        desktop-cpu = cpuBootstrap self.nixosConfigurations.desktop;
+        desktop-home-cpu = cpuBootstrap self.nixosConfigurations.desktop-home;
 
         surface = baseSystem.extendModules {
           modules = [

@@ -10,6 +10,8 @@
 let
   repoUrl = "https://github.com/seloet/config.git";
   bundledConfig = inputs.self.outPath;
+  desktopHome = inputs.self.nixosConfigurations.desktop-home.config;
+  storage = lib.filterAttrs (path: _: lib.hasPrefix "/mnt/" path) desktopHome.fileSystems;
 
   installScript = pkgs.writeShellApplication {
     name = "install-seloet-config";
@@ -18,8 +20,6 @@ let
       coreutils
       util-linux
       gnugrep
-      gnused
-      gawk
       findutils
       git
       curl
@@ -83,55 +83,40 @@ let
         info "Network connectivity verified."
       }
 
-      mount_desktop_existing() {
-        local luks_uuid="0b75c7f8-d5bd-4025-b7a5-1a76c24b3f1f"
-        local efi_uuid="18AD-C962"
-        local luks_dev="/dev/disk/by-uuid/''${luks_uuid}"
-        local efi_dev="/dev/disk/by-uuid/''${efi_uuid}"
-
-        if [[ ! -e "$luks_dev" ]]; then
-          warn "Default desktop LUKS UUID (''${luks_uuid}) not found."
-          lsblk -o NAME,SIZE,FSTYPE,UUID,MOUNTPOINTS
-          read -r -p "Enter LUKS partition path (e.g. /dev/sda2): " luks_dev
+      mount_desktop_home_existing() {
+        local luks_dev=${lib.escapeShellArg desktopHome.boot.initrd.luks.devices.root.device}
+        local efi_dev=${lib.escapeShellArg desktopHome.fileSystems."/boot".device}
+        if [[ ! -b "$luks_dev" || ! -b "$efi_dev" ]]; then
+          err "Expected desktop-home disks not found. Check the UUIDs or mount manually."
+          exit 1
         fi
-
-        if [[ ! -e "$efi_dev" ]]; then
-          warn "Default desktop EFI UUID (''${efi_uuid}) not found."
-          lsblk -o NAME,SIZE,FSTYPE,UUID,MOUNTPOINTS
-          read -r -p "Enter EFI partition path (e.g. /dev/sda1): " efi_dev
+        if mountpoint -q /mnt; then
+          err "/mnt is already mounted. Use the existing mounts option instead."
+          exit 1
         fi
-
-        if [[ ! -e /dev/mapper/root ]]; then
-          info "Unlocking LUKS container ''${luks_dev} as 'root'..."
-          cryptsetup open "$luks_dev" root
-        else
-          info "/dev/mapper/root is already unlocked."
-        fi
-
-        info "Mounting btrfs subvolumes (@, @home, @log, @pkg) without formatting..."
-        mkdir -p /mnt
-        if ! mountpoint -q /mnt; then
-          mount -o subvol=@,compress=zstd /dev/mapper/root /mnt
-        fi
-        mkdir -p /mnt/home /mnt/var/log /mnt/var/cache/pacman/pkg /mnt/boot
-        mountpoint -q /mnt/home || mount -o subvol=@home,compress=zstd /dev/mapper/root /mnt/home
-        mountpoint -q /mnt/var/log || mount -o subvol=@log,compress=zstd /dev/mapper/root /mnt/var/log
-        mountpoint -q /mnt/var/cache/pacman/pkg || mount -o subvol=@pkg,compress=zstd /dev/mapper/root /mnt/var/cache/pacman/pkg
-        mountpoint -q /mnt/boot || mount "$efi_dev" /mnt/boot
-
-        # Mount optional desktop storage drives if present so systemd/fstab checks succeed cleanly
-        declare -A extra_disks=(
-          ["/mnt/mnt/storage-120gb"]="/dev/disk/by-uuid/6d1d90a4-0490-42f7-b592-8ab3fae5eba9"
-          ["/mnt/mnt/storage-2tb"]="/dev/disk/by-uuid/eea48b21-40d4-4acd-aeaa-03e2f08673fc"
-          ["/mnt/mnt/storage"]="/dev/disk/by-uuid/efbf29df-e907-411f-9743-fecbed8492e7"
-        )
-        for target_dir in "''${!extra_disks[@]}"; do
-          local dev="''${extra_disks[$target_dir]}"
-          if [[ -e "$dev" ]]; then
-            mkdir -p "$target_dir"
-            mountpoint -q "$target_dir" || mount "$dev" "$target_dir"
+        if [[ -e /dev/mapper/root ]]; then
+          if ! cryptsetup status root | grep -Fw "$(readlink -f "$luks_dev")" >/dev/null; then
+            err "/dev/mapper/root does not match the desktop-home LUKS device."
+            exit 1
           fi
-        done
+        else
+          cryptsetup open "$luks_dev" root
+        fi
+
+        info "Mounting btrfs subvolumes (@, @home, @log) without formatting..."
+        mkdir -p /mnt
+        mount -o subvol=@,compress=zstd /dev/mapper/root /mnt
+        mkdir -p /mnt/home /mnt/var/log /mnt/boot
+        mount -o subvol=@home,compress=zstd /dev/mapper/root /mnt/home
+        mount -o subvol=@log,compress=zstd /dev/mapper/root /mnt/var/log
+        mount "$efi_dev" /mnt/boot
+
+        ${lib.concatStringsSep "\n" (lib.mapAttrsToList (path: fs: ''
+          if [[ -b ${lib.escapeShellArg fs.device} ]]; then
+            mkdir -p ${lib.escapeShellArg "/mnt${path}"}
+            mount ${lib.escapeShellArg fs.device} ${lib.escapeShellArg "/mnt${path}"}
+          fi
+        '') storage)}
       }
 
       wipe_and_partition_disk() {
@@ -251,16 +236,20 @@ let
       echo
 
       info "Select target host configuration from flake.nix:"
-      printf "  [1] desktop  (user: sevi,    layout: us, LUKS + btrfs @/@home + NVIDIA/CUDA)\n"
-      printf "  [2] laptop   (user: severin, layout: ch, ext4 + LocalAssistant + Vulkan)\n"
-      printf "  [3] surface  (user: severin, layout: sg, Microsoft Surface Pro Intel)\n"
+      printf "  [1] desktop       (fresh ext4 install; user: sevi,    layout: us, NVIDIA/CUDA)\n"
+      printf "  [2] laptop        (user: severin, layout: ch, ext4 + LocalAssistant)\n"
+      printf "  [3] surface       (user: severin, layout: sg, Microsoft Surface Pro Intel)\n"
+      printf "  [4] desktop-home  (preserve LUKS+Btrfs @/@home/@log; user: sevi, layout: us, NVIDIA/CUDA)\n"
       printf "  [q] Quit to shell\n"
-      read -r -p "Host choice [1]: " host_choice
-      host_choice="''${host_choice:-1}"
+      read -r -p "Host choice: " host_choice
 
       case "$host_choice" in
         1|desktop)
           TARGET_HOST="desktop"
+          TARGET_USER="sevi"
+          ;;
+        4|desktop-home)
+          TARGET_HOST="desktop-home"
           TARGET_USER="sevi"
           ;;
         2|laptop)
@@ -283,39 +272,31 @@ let
 
       echo
       UPDATE_HW_CONFIG=0
-      if [[ "$TARGET_HOST" == "desktop" ]]; then
-        info "Select disk setup mode for 'desktop':"
-        printf "  [1] Unlock & mount existing desktop LUKS + btrfs subvolumes (@, @home, @log, @pkg) - preserves /home\n"
-        printf "  [2] Wipe and partition a disk fresh (GPT: EFI + swap + ext4)\n"
-        printf "  [3] Select and mount existing partitions manually\n"
-        printf "  [4] Use /mnt as already mounted\n"
-        read -r -p "Disk mode [1]: " disk_mode
-        disk_mode="''${disk_mode:-1}"
+      info "Select disk setup mode for ''${TARGET_HOST}:"
+      if [[ "$TARGET_HOST" == "desktop-home" ]]; then
+        printf "  [1] Unlock & mount existing LUKS + Btrfs (@, @home, @log) - preserves /home\n"
       else
-        info "Select disk setup mode for '''''${TARGET_HOST}''':"
         printf "  [1] Wipe and partition a disk fresh (GPT: EFI + swap + ext4)\n"
-        printf "  [2] Select and mount existing partitions manually\n"
-        printf "  [3] Use /mnt as already mounted\n"
-        read -r -p "Disk mode [1]: " disk_mode
-        disk_mode="''${disk_mode:-1}"
-        disk_mode=$(( disk_mode + 1 ))
       fi
-
+      printf "  [2] Select and mount existing partitions manually\n"
+      printf "  [3] Use /mnt as already mounted\n"
+      read -r -p "Disk mode: " disk_mode
       case "$disk_mode" in
-        1) mount_desktop_existing ;;
-        2) wipe_and_partition_disk ;;
-        3) mount_custom_partitions ;;
-        4)
-          if ! mountpoint -q /mnt; then
-            err "/mnt is not currently mounted."
+        1)
+          if [[ "$TARGET_HOST" == "desktop-home" ]]; then
+            mount_desktop_home_existing
+          else
+            wipe_and_partition_disk
+          fi
+          ;;
+        2) mount_custom_partitions ;;
+        3)
+          if ! mountpoint -q /mnt || ! mountpoint -q /mnt/boot; then
+            err "Mount the target root at /mnt and EFI partition at /mnt/boot first."
             exit 1
           fi
-          info "Using existing mounts under /mnt."
           ;;
-        *)
-          err "Invalid disk mode selection."
-          exit 1
-          ;;
+        *) err "Invalid disk mode selection."; exit 1 ;;
       esac
 
       echo
@@ -342,38 +323,45 @@ let
           info "Cloned ''${REPO_URL} into ''${CONFIG_DIR}."
         else
           warn "Cloning from GitHub failed or offline; copying bundled flake from ISO..."
-          cp -a "$BUNDLED_CONFIG" "$CONFIG_DIR"
+          mkdir -p "$CONFIG_DIR"
+          cp -a "$BUNDLED_CONFIG/." "$CONFIG_DIR/"
           chmod -R u+w "$CONFIG_DIR"
-          git -C "$CONFIG_DIR" init -b master >/dev/null 2>&1 || true
-          git -C "$CONFIG_DIR" remote add origin "$REPO_URL" >/dev/null 2>&1 || true
         fi
       fi
 
-      if [[ "$UPDATE_HW_CONFIG" -eq 1 ]]; then
-        hw_file="''${CONFIG_DIR}/hosts/''${TARGET_HOST}/hardware-configuration.nix"
+      hw_file="''${CONFIG_DIR}/hosts/''${TARGET_HOST}/hardware-configuration.nix"
+      if [[ "$UPDATE_HW_CONFIG" -eq 1 ]] || grep -q 'REPLACE-' "$hw_file"; then
         info "Generating hardware configuration at ''${hw_file}..."
-        nixos-generate-config --root /mnt --show-hardware-config > "$hw_file"
+        nixos-generate-config --root /mnt --show-hardware-config > "$hw_file.new"
+        mv "$hw_file.new" "$hw_file"
       fi
 
-      CPU_BOOTSTRAP=0
-      if [[ "$TARGET_HOST" == "desktop" ]]; then
+      if [[ ! -s "$hw_file" ]] || grep -q 'REPLACE-' "$hw_file"; then
+        err "Hardware configuration ''${hw_file} still contains placeholder UUIDs."
+        err "Mount the target partitions under /mnt and regenerate it before installing."
+        exit 1
+      fi
+
+      INSTALL_HOST="$TARGET_HOST"
+      if [[ "$TARGET_HOST" == "desktop" || "$TARGET_HOST" == "desktop-home" ]]; then
         echo
         info "Desktop LLM backend option:"
         printf "  [1] Full CUDA build (repo default: builds llama.cpp with CUDA during install)\n"
         printf "  [2] Fast CPU bootstrap (installs with CPU backend first; switch to CUDA after boot)\n"
         read -r -p "LLM backend mode [1]: " llm_choice
         llm_choice="''${llm_choice:-1}"
-        if [[ "$llm_choice" == "2" ]]; then
-          CPU_BOOTSTRAP=1
-          sed -i 's/llmBackend = "cuda";/llmBackend = "cpu";/' "''${CONFIG_DIR}/hosts/desktop/configuration.nix"
-        fi
+        case "$llm_choice" in
+          1) ;;
+          2) INSTALL_HOST="''${TARGET_HOST}-cpu" ;;
+          *) err "Invalid LLM backend selection: ''${llm_choice}"; exit 1 ;;
+        esac
       fi
 
       echo
       info "Installation summary:"
       printf "  Host:        %s\n" "$TARGET_HOST"
       printf "  User:        %s\n" "$TARGET_USER"
-      printf "  Flake path:  %s#%s\n" "$CONFIG_DIR" "$TARGET_HOST"
+      printf "  Flake path:  %s#%s\n" "$CONFIG_DIR" "$INSTALL_HOST"
       echo
       lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS
       echo
@@ -384,13 +372,8 @@ let
         exit 0
       fi
 
-      info "Running nixos-install --flake ''${CONFIG_DIR}#''${TARGET_HOST}..."
-      nixos-install --flake "''${CONFIG_DIR}#''${TARGET_HOST}" --no-root-passwd
-
-      if [[ "$CPU_BOOTSTRAP" -eq 1 ]]; then
-        info "Restoring llmBackend = \"cuda\" in ''${CONFIG_DIR}/hosts/desktop/configuration.nix for post-boot rebuild..."
-        sed -i 's/llmBackend = "cpu";/llmBackend = "cuda";/' "''${CONFIG_DIR}/hosts/desktop/configuration.nix"
-      fi
+      info "Running nixos-install --flake ''${CONFIG_DIR}#''${INSTALL_HOST}..."
+      nixos-install --flake "''${CONFIG_DIR}#''${INSTALL_HOST}" --no-root-passwd
 
       info "Fixing ownership of /home/''${TARGET_USER}/config..."
       nixos-enter --root /mnt -c "chown -R ''${TARGET_USER}:''${TARGET_USER} /home/''${TARGET_USER}/config" || true
@@ -434,8 +417,8 @@ in
   system.extraDependencies = [
     bundledConfig
     inputs.nixpkgs.outPath
-    inputs.nixpkgs-kernel.outPath
     inputs.home-manager.outPath
+    inputs.autolith.outPath
     inputs.noctalia.outPath
     inputs.stylix.outPath
     inputs.herdr.outPath

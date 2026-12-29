@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ osConfig, lib, ... }:
 
 {
   programs.noctalia = {
@@ -27,14 +27,14 @@
             "weather"
             "todo"
           ]
-          ++ lib.optionals config.workstation.localAssistant [ "local-assistant" ]
+          ++ lib.optionals osConfig.profiles.workstation.localAssistant [ "local-assistant" ]
           ++ [ "clock" ];
           end = [
             "hex"
             "network"
             "bluetooth"
           ]
-          ++ lib.optionals config.workstation.portableWidgets [
+          ++ lib.optionals osConfig.profiles.workstation.portableWidgets [
             "brightness"
             "battery"
           ]
@@ -69,7 +69,7 @@
           type = "sevi/todo:open";
         };
       }
-      // lib.optionalAttrs config.workstation.localAssistant {
+      // lib.optionalAttrs osConfig.profiles.workstation.localAssistant {
         local-assistant = {
           type = "sevi/local-assistant:toggle";
         };
@@ -82,7 +82,7 @@
           "sevi/pomodoro"
           "sevi/todo"
         ]
-        ++ lib.optionals config.workstation.localAssistant [ "sevi/local-assistant" ];
+        ++ lib.optionals osConfig.profiles.workstation.localAssistant [ "sevi/local-assistant" ];
         source = [
           {
             name = "sevi-config";

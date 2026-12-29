@@ -12,11 +12,6 @@
   # Back up existing unmanaged dotfiles on the preserved /home subvolume instead of failing activation.
   home-manager.backupFileExtension = "hm-bak";
 
-  # Copy Tern-0.9.44-linux-x86_64.tar.gz from your other desktop, import it with:
-  #   nix-store --add-fixed sha256 ~/Downloads/Tern-0.9.44-linux-x86_64.tar.gz
-  # then remove this line to enable Tern here too.
-  profiles.desktop.enableTern = false;
-
   profiles.workstation.monitors = [
     {
       output = "DP-1";

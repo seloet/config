@@ -24,6 +24,10 @@
     nix-direnv.enable = true;
   };
 
+  programs.gh.enable = true;
+  # Keep gh's settings writable while Home Manager configures the Git helper.
+  xdg.configFile."gh/config.yml".enable = false;
+
   programs.git = {
     enable = true;
     lfs.enable = true;
@@ -32,6 +36,7 @@
     ];
     settings = {
       user.name = "severin";
+      user.email = "232327182+seloet@users.noreply.github.com";
       init.defaultBranch = "main";
     };
   };

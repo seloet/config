@@ -3,14 +3,12 @@
 {
   nix = {
     daemonCPUSchedPolicy = lib.mkForce "batch";
-    daemonIOSchedClass = "idle";
-    optimise.automatic = true;
     # nh owns collection on this host instead of the workstation's GC timer.
     gc.automatic = lib.mkForce false;
     settings = {
       trusted-users = [ "root" config.profiles.workstation.user "@wheel" ];
-      max-jobs = lib.mkForce "auto";
-      cores = lib.mkForce 0;
+      # Two builds share the 16 hardware threads on both desktops.
+      cores = lib.mkForce 8;
       auto-optimise-store = false;
       eval-cache = true;
       connect-timeout = 5;
@@ -33,9 +31,6 @@
   boot.loader.systemd-boot.configurationLimit = 5;
   boot.initrd.compressorArgs = [ "-3" "-T0" ];
   boot.kernelParams = [ "iommu=pt" ];
-  boot.extraModprobeConfig = lib.mkAfter ''
-    options iwlmvm power_scheme=1
-  '';
 
   boot.tmp = {
     useTmpfs = true;
@@ -44,12 +39,7 @@
 
   powerManagement.cpuFreqGovernor = "performance";
 
-  zramSwap = {
-    enable = true;
-    algorithm = "zstd";
-    memoryPercent = 50;
-    memoryMax = 10737418240;
-  };
+  zramSwap.memoryMax = 10737418240;
 
   # Use earlyoom rather than running two competing userspace OOM policies.
   systemd.oomd.enable = lib.mkForce false;
@@ -64,11 +54,7 @@
   };
 
   boot.kernel.sysctl = {
-    "vm.swappiness" = lib.mkForce 100;
     "vm.vfs_cache_pressure" = 50;
-    # Cap dirty writeback in bytes so the 5400 RPM root disk never stalls flushing multi-GB bursts.
-    "vm.dirty_background_bytes" = lib.mkForce 33554432;
-    "vm.dirty_bytes" = lib.mkForce 134217728;
     "vm.max_map_count" = 2147483642;
     "fs.inotify.max_user_watches" = 524288;
     "fs.inotify.max_user_instances" = 1024;
@@ -117,9 +103,7 @@
   services.irqbalance.enable = true;
 
   services.dbus.implementation = "broker";
-  security.rtkit.enable = true;
   services.fstrim.enable = true;
-  systemd.services.NetworkManager-wait-online.enable = lib.mkForce false;
 
   services.pipewire.extraConfig.pipewire."99-allowed-rates" = {
     "context.properties"."default.clock.allowed-rates" = [ 44100 48000 88200 96000 ];
@@ -143,7 +127,7 @@
     f3
   ];
 
-  fileSystems."/".options = [ "noatime" "commit=60" ];
+  fileSystems."/".options = [ "noatime" ];
   services.udev.extraRules = ''
     # BFQ + 256 KiB readahead for rotational HDDs (avoid 8 MiB small-read amplification).
     ACTION=="add|change", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq", ATTR{queue/read_ahead_kb}="256"

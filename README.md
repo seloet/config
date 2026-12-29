@@ -1,6 +1,6 @@
 # NixOS configuration
 
-Shared NixOS and Home Manager configuration for `desktop`, `laptop`, and `surface`,
+Shared NixOS and Home Manager configuration for `desktop`, `desktop-home`, `laptop`, and `surface`,
 with Hyprland and Stylix. Hosts extend `baseSystem` in `flake.nix`; hardware
 settings live in `hosts/<host>/`. `installer` is a separate minimal ISO.
 
@@ -14,20 +14,24 @@ nixos-rebuild dry-build --flake .#desktop
 sudo nixos-rebuild boot --flake .#desktop
 ```
 
-Use the configuration matching the target machine (`desktop`, `laptop`, or
-`surface`), then reboot. Evaluation and dry builds do not prove packages build.
+Use the configuration matching the target machine, then reboot.
+`desktop` uses an ext4 root. Choose `desktop-home` to unlock the existing
+LUKS/Btrfs disk and preserve its `@home` subvolume. For a first install without
+CUDA inference builds, choose `desktop-cpu` or `desktop-home-cpu` via the
+installer's CPU bootstrap option. Rebuild with the normal host name for CUDA.
+Evaluation and dry builds do not prove packages build.
 ONNX Runtime uses the standard CPU derivation; Thunderbird uses upstream binaries.
 Desktop llama.cpp CUDA builds target compute capability 7.5 for the RTX 2080 Ti.
 Changing GPUs may require updating the architecture in `flake.nix`; the first
 build after changing it rebuilds the package.
-Shared build limits and caches live in `modules/core/nix.nix` and take effect after
-activation.
+Nix runs up to two builds at once, with eight cores per build on the desktops
+and four elsewhere. These limits apply after activation to builders that
+respect Nix's core count.
 
 - Replace the Surface's placeholder filesystem and swap UUIDs before deployment.
 - Keep a previous boot generation. If login fails, use Ctrl+Alt+F3 or boot it.
 - Test boot, encrypted-root unlock, login, and resume on the actual hardware.
-- Preserve the desktop's non-COW, uncompressed Btrfs swapfile. Hibernation is not
-  configured by the shared memory policy.
+- Disk swap is host-specific. `desktop-home` uses only zram.
 
 The desktop enables experimental [gpu-unlock](https://github.com/Zagitta/gpu-unlock)
 for its RTX 2080 Ti at PCI address `0000:01:00.0`. It runs before the NVIDIA
@@ -37,20 +41,21 @@ result. Update the target address in `hosts/desktop/graphics.nix` if the GPU mov
 
 ## Tern and desktop appearance
 
-On `desktop`, import Stencil's private release archive before rebuilding:
-
-```sh
-nix-store --add-fixed sha256 ~/Downloads/Tern-0.9.44-linux-x86_64.tar.gz
-```
-
-Keep the archive locally so you can reimport it after garbage collection. Do not
-commit it or upload it to a public cache.
+Both desktops fetch the pinned [Tern Linux x86-64 release](https://build.stencil.so/tern)
+automatically. Update the version, build URL and SHA-256 together in
+`packages/tern.nix`.
 
 Noctalia reads wallpapers from `~/Pictures/Wallpapers` at runtime. Drop images or
 symlink a collection there; no rebuild is needed. In Hyprland, **Super+Shift+W**
 opens the wallpaper picker, which also offers palette and wallpaper-derived theme
 selection. **Super+Shift+T** toggles light/dark. Apps with fixed Stylix palettes
 keep their declared colors.
+
+## Git
+
+Set your preferred commit email in `~/.config/git/private` under `[user]`.
+Otherwise Git uses the GitHub noreply address. Run `gh auth login` to authenticate
+GitHub HTTPS operations.
 
 ## Maintenance
 

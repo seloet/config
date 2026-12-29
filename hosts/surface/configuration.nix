@@ -12,7 +12,6 @@
   networking.networkmanager.wifi.powersave = true;
 
   seloet.bootChoreography.gpuDriver = "i915";
-  seloet.memory.swapfilePath = null;
 
   boot.loader.systemd-boot.configurationLimit = 5;
 

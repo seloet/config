@@ -15,7 +15,6 @@
     foliate
     wvkbd
     iio-hyprland
-    brightnessctl
     cliamp
   ];
 }

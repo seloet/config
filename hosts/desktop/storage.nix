@@ -1,6 +1,12 @@
-{ config, ... }:
+{ config, lib, ... }:
 
 {
+  # Bound writeback bursts on the 5400 RPM ext4 root disk.
+  boot.kernel.sysctl = {
+    "vm.dirty_background_bytes" = lib.mkForce 33554432;
+    "vm.dirty_bytes" = lib.mkForce 134217728;
+  };
+  fileSystems."/".options = [ "commit=60" ];
   fileSystems."/mnt/nvme" = {
     device = "/dev/disk/by-uuid/8bd698f5-e8bc-49f8-bc0c-061fe0d3672f";
     fsType = "ext4";

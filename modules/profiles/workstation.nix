@@ -10,10 +10,7 @@ let
   cfg = config.profiles.workstation;
 in
 {
-  imports = [
-    ../core/services.nix
-    ../google-colab-cli.nix
-  ];
+  imports = [ ../core/services.nix ];
 
   options.profiles.workstation = {
     enable = lib.mkEnableOption "full workstation profile";
@@ -104,13 +101,13 @@ in
     users.users."${cfg.user}".extraGroups =
       lib.optionals config.virtualisation.docker.enable [ "docker" ];
     environment.systemPackages = with pkgs; [
+      (pkgs.callPackage ../../packages/google-colab-cli.nix { })
       curl
       wget
       (python3.withPackages (ps: [ ps.requests ]))
       ntfs3g
       usbutils
       pciutils
-      foot
       mosh
       kdePackages.kdeconnect-kde
       inputs.herdr.packages.${pkgs.stdenv.hostPlatform.system}.default
@@ -134,16 +131,6 @@ in
         ++ lib.optionals cfg.nasMount [
           ../../users/sevi/nas-mount.nix
         ];
-        workstation = {
-          inherit (cfg)
-            monitors
-            portableWidgets
-            automaticSuspend
-            llmBackend
-            keyboard
-            localAssistant
-            ;
-        };
       };
     };
   };

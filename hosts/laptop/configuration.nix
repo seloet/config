@@ -1,4 +1,4 @@
-{ inputs, lib, pkgs, ... }:
+{ lib, ... }:
 
 {
   imports = [
@@ -9,7 +9,6 @@
   networking.hostName = "laptop";
 
   seloet.bootChoreography.gpuDriver = "amdgpu";
-  seloet.memory.swapfilePath = null;
 
   boot.crashDump = {
     enable = true;
@@ -17,18 +16,11 @@
   };
   services.fwupd.enable = true;
 
-  boot.kernelPackages = lib.mkForce
-    inputs.nixpkgs-kernel.legacyPackages.${pkgs.stdenv.hostPlatform.system}.linuxPackages_zen;
-
   profiles.workstation = {
     enable = true;
-    user = "severin";
-    keyboard = "ch";
     localAssistant = true;
-    nasMount = false;
     portableWidgets = true;
     automaticSuspend = true;
-    llmBackend = "cpu";
     monitors = [
       {
         output = "eDP-1";
