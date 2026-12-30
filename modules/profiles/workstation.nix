@@ -75,6 +75,11 @@ in
       ];
       default = "default";
     };
+    hexVulkanDevice = lib.mkOption {
+      description = "GGML_VK_VISIBLE_DEVICES value restricting Hex to specific Vulkan GPUs (null uses all).";
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+    };
   };
 
   config = lib.mkIf cfg.enable {

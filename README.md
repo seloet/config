@@ -43,7 +43,7 @@ result. Update the target address in `hosts/desktop/graphics.nix` if the GPU mov
 
 Both desktops fetch the pinned [Tern Linux x86-64 release](https://build.stencil.so/tern)
 automatically. Update the version, build URL and SHA-256 together in
-`packages/tern.nix`.
+`packages/tern.nix`. To try it without rebuilding the system, run `nix run .#tern`.
 
 Noctalia reads wallpapers from `~/Pictures/Wallpapers` at runtime. Drop images or
 symlink a collection there; no rebuild is needed. In Hyprland, **Super+Shift+W**

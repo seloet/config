@@ -95,7 +95,9 @@ in
       protonmail-bridge-gui
       grim
       slurp
-      (pkgs.callPackage ../../packages/hex-dictation.nix { })
+      (pkgs.callPackage ../../packages/hex-dictation.nix {
+        hexVulkanDevice = osConfig.profiles.workstation.hexVulkanDevice;
+      })
       smassh
       tuxedo
       libreoffice-qt

@@ -1,4 +1,4 @@
-{ pkgs, lib }:
+{ pkgs, lib, hexVulkanDevice ? null }:
 
 pkgs.stdenv.mkDerivation (finalAttrs: {
   pname = "hex-dictation";
@@ -35,7 +35,11 @@ pkgs.stdenv.mkDerivation (finalAttrs: {
   postFixup = ''
     wrapProgram "$out/bin/hex" \
       --prefix PATH : ${lib.makeBinPath (with pkgs; [ curl ffmpeg-headless wl-clipboard wtype ])} \
-      --set ALSA_PLUGIN_DIR ${pkgs.pipewire}/lib/alsa-lib
+      --set ALSA_PLUGIN_DIR ${pkgs.pipewire}/lib/alsa-lib${
+        lib.optionalString (
+          hexVulkanDevice != null
+        ) " --set GGML_VK_VISIBLE_DEVICES ${lib.escapeShellArg hexVulkanDevice}"
+      }
   '';
 
   meta = {

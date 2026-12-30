@@ -83,6 +83,7 @@
         inherit desktopCuda cudaForArchs;
       };
       packages.${system} = {
+        tern = nixpkgs.legacyPackages.${system}.callPackage ./packages/tern.nix { };
         installer-iso = self.nixosConfigurations.installer.config.system.build.isoImage;
       };
 
