@@ -23,8 +23,6 @@ let
       findutils
       git
       curl
-      cryptsetup
-      btrfs-progs
       parted
       dosfstools
       e2fsprogs
@@ -84,9 +82,9 @@ let
       }
 
       mount_desktop_home_existing() {
-        local luks_dev=${lib.escapeShellArg desktopHome.boot.initrd.luks.devices.root.device}
+        local root_dev=${lib.escapeShellArg desktopHome.fileSystems."/".device}
         local efi_dev=${lib.escapeShellArg desktopHome.fileSystems."/boot".device}
-        if [[ ! -b "$luks_dev" || ! -b "$efi_dev" ]]; then
+        if [[ ! -b "$root_dev" || ! -b "$efi_dev" ]]; then
           err "Expected desktop-home disks not found. Check the UUIDs or mount manually."
           exit 1
         fi
@@ -94,22 +92,12 @@ let
           err "/mnt is already mounted. Use the existing mounts option instead."
           exit 1
         fi
-        if [[ -e /dev/mapper/root ]]; then
-          if ! cryptsetup status root | grep -Fw "$(readlink -f "$luks_dev")" >/dev/null; then
-            err "/dev/mapper/root does not match the desktop-home LUKS device."
-            exit 1
-          fi
-        else
-          cryptsetup open "$luks_dev" root
-        fi
 
-        info "Mounting btrfs subvolumes (@, @home, @log) without formatting..."
+        info "Mounting existing root and EFI partitions without formatting..."
         mkdir -p /mnt
-        mount -o subvol=@,compress=zstd /dev/mapper/root /mnt
-        mkdir -p /mnt/home /mnt/var/log /mnt/boot
-        mount -o subvol=@home,compress=zstd /dev/mapper/root /mnt/home
-        mount -o subvol=@log,compress=zstd /dev/mapper/root /mnt/var/log
-        mount "$efi_dev" /mnt/boot
+        mount -t ext4 "$root_dev" /mnt
+        mkdir -p /mnt/boot
+        mount -t vfat -o umask=0077 "$efi_dev" /mnt/boot
 
         ${lib.concatStringsSep "\n" (lib.mapAttrsToList (path: fs: ''
           if [[ -b ${lib.escapeShellArg fs.device} ]]; then
@@ -239,7 +227,7 @@ let
       printf "  [1] desktop       (fresh ext4 install; user: sevi,    layout: us, NVIDIA/CUDA)\n"
       printf "  [2] laptop        (user: severin, layout: ch, ext4 + LocalAssistant)\n"
       printf "  [3] surface       (user: severin, layout: sg, Microsoft Surface Pro Intel)\n"
-      printf "  [4] desktop-home  (preserve LUKS+Btrfs @/@home/@log; user: sevi, layout: us, NVIDIA/CUDA)\n"
+      printf "  [4] desktop-home  (existing ext4 root; user: sevi, layout: us, NVIDIA/CUDA)\n"
       printf "  [q] Quit to shell\n"
       read -r -p "Host choice: " host_choice
 
@@ -274,7 +262,7 @@ let
       UPDATE_HW_CONFIG=0
       info "Select disk setup mode for ''${TARGET_HOST}:"
       if [[ "$TARGET_HOST" == "desktop-home" ]]; then
-        printf "  [1] Unlock & mount existing LUKS + Btrfs (@, @home, @log) - preserves /home\n"
+        printf "  [1] Mount existing ext4 root and EFI partitions without formatting\n"
       else
         printf "  [1] Wipe and partition a disk fresh (GPT: EFI + swap + ext4)\n"
       fi

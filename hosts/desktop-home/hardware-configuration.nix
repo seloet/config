@@ -1,12 +1,7 @@
 # Hardware configuration for desktop-home (Gigabyte Z490 GAMING X,
 # Intel Core i7-10700KF, RTX 2060 + GTX 1050 Ti).
 #
-# Disk layout (existing LUKS + Btrfs on sda, /home preserved across reinstall):
-#   sda: 447G Kingston SA400 SSD
-#     ├─ sda1  2G vfat          EFI System Partition -> /boot
-#     └─ sda2  445G crypto_LUKS "root"               -> /dev/mapper/root
-#        └─ btrfs subvolumes: @ (/), @home (/home), @log (/var/log)
-#   sdb1 / sdc1 / sdd1: ext4 storage drives under /mnt/storage*
+# The SSD has a 1 GiB EFI partition and an ext4 root including /home and /var/log.
 { config, lib, modulesPath, ... }:
 
 {
@@ -27,42 +22,14 @@
   boot.kernelModules = [ "kvm-intel" ];
   boot.extraModulePackages = [ ];
 
-  boot.initrd.luks.devices."root" = {
-    device = "/dev/disk/by-uuid/0b75c7f8-d5bd-4025-b7a5-1a76c24b3f1f";
-    bypassWorkqueues = true;
-  };
-
   fileSystems."/" = {
-    device = "/dev/mapper/root";
-    fsType = "btrfs";
-    options = [
-      "subvol=@"
-      "compress=zstd"
-    ];
-  };
-
-  fileSystems."/home" = {
-    device = "/dev/mapper/root";
-    fsType = "btrfs";
-    options = [
-      "subvol=@home"
-      "compress=zstd"
-      "noatime"
-    ];
-  };
-
-  fileSystems."/var/log" = {
-    device = "/dev/mapper/root";
-    fsType = "btrfs";
-    options = [
-      "subvol=@log"
-      "compress=zstd"
-      "noatime"
-    ];
+    device = "/dev/disk/by-uuid/6976b383-a2f0-4df0-8794-ffaaf5f9520e";
+    fsType = "ext4";
+    options = [ "commit=60" ];
   };
 
   fileSystems."/boot" = {
-    device = "/dev/disk/by-uuid/18AD-C962";
+    device = "/dev/disk/by-uuid/D9A6-F8B5";
     fsType = "vfat";
     options = [
       "fmask=0077"

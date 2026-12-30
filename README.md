@@ -15,8 +15,9 @@ sudo nixos-rebuild boot --flake .#desktop
 ```
 
 Use the configuration matching the target machine, then reboot.
-`desktop` uses an ext4 root. Choose `desktop-home` to unlock the existing
-LUKS/Btrfs disk and preserve its `@home` subvolume. For a first install without
+Both desktops use ext4. The `desktop-home` installer can mount the existing
+root and EFI partitions by UUID without formatting. `/home` is on the root
+partition, so formatting it also erases user data. For a first install without
 CUDA inference builds, choose `desktop-cpu` or `desktop-home-cpu` via the
 installer's CPU bootstrap option. Rebuild with the normal host name for CUDA.
 Evaluation and dry builds do not prove packages build.
@@ -30,7 +31,7 @@ respect Nix's core count.
 
 - Replace the Surface's placeholder filesystem and swap UUIDs before deployment.
 - Keep a previous boot generation. If login fails, use Ctrl+Alt+F3 or boot it.
-- Test boot, encrypted-root unlock, login, and resume on the actual hardware.
+- Test boot, login, and resume on the actual hardware.
 - Disk swap is host-specific. `desktop-home` uses only zram.
 
 The desktop enables experimental [gpu-unlock](https://github.com/Zagitta/gpu-unlock)

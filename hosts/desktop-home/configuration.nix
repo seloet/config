@@ -9,7 +9,7 @@
 
   networking.hostName = "desktop-home";
 
-  # Back up existing unmanaged dotfiles on the preserved /home subvolume instead of failing activation.
+  # Back up existing unmanaged dotfiles instead of failing activation.
   home-manager.backupFileExtension = "hm-bak";
 
   profiles.workstation.monitors = [
